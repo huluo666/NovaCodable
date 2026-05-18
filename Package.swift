@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 5.9
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -6,25 +6,27 @@ import CompilerPluginSupport
 
 let package = Package(
     name: "NovaCodable",
-    platforms: [.macOS(.v10_15), .iOS(.v13), .tvOS(.v13), .watchOS(.v6), .macCatalyst(.v13)],
+    // 🌟 1. 平台限制 (必须加)：宏展开在编译期依赖 macOS，运行期依赖 iOS 基础版本
+    platforms: [
+        .macOS(.v10_15),
+        .iOS(.v13),
+        .tvOS(.v13),
+        .watchOS(.v6),
+        .macCatalyst(.v13)
+    ],
+    // 🌟 2. 暴露给外部使用的产品
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "NovaCodable",
             targets: ["NovaCodable"]
         ),
-        .executable(
-            name: "NovaCodableClient",
-            targets: ["NovaCodableClient"]
-        ),
     ],
+    // 🌟 3. 依赖官方的 SwiftSyntax (必须是 5.9 以上)
     dependencies: [
-        .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "600.0.0-latest"),
+        .package(url: "https://github.com/apple/swift-syntax.git", from: "600.0.1"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
-        // Macro implementation that performs the source transformation of a macro.
+        // 🌟 4. 宏的具体实现 (插件层)
         .macro(
             name: "NovaCodableMacros",
             dependencies: [
@@ -32,14 +34,17 @@ let package = Package(
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax")
             ]
         ),
-
-        // Library that exposes a macro as part of its API, which is used in client programs.
-        .target(name: "NovaCodable", dependencies: ["NovaCodableMacros"]),
-
-        // A client of the library, which is able to use the macro in its own code.
-        .executableTarget(name: "NovaCodableClient", dependencies: ["NovaCodable"]),
-
-        // A test target used to develop the macro implementation.
+        // 🌟 5. 暴露给外部的 API 声明层 (依赖插件)
+        .target(
+            name: "NovaCodable",
+            dependencies: ["NovaCodableMacros"]
+        ),
+        // 🌟 6. 沙盒测试 Target (用于你在本地 main.swift 里直接跑)
+        .executableTarget(
+            name: "NovaCodableClient",
+            dependencies: ["NovaCodable"]
+        ),
+        // 🌟 7. 单元测试 Target
         .testTarget(
             name: "NovaCodableTests",
             dependencies: [
